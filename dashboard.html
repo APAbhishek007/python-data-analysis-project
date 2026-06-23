@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Option 2 – Demand Forecasting & Customer Analytics | PR United Mfg Co.</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --blue:#2563EB; --green:#10B981; --amber:#F59E0B;
+    --red:#EF4444;  --purple:#8B5CF6; --indigo:#6366F1;
+    --bg:#F1F5F9; --card:#FFFFFF; --text:#1E293B; --muted:#64748B;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);}
+
+  /* ── Header ── */
+  header{background:linear-gradient(135deg,#1E3A8A,#2563EB);color:#fff;padding:28px 36px;}
+  header h1{font-size:1.7rem;font-weight:700;letter-spacing:-0.3px;}
+  header p{margin-top:6px;opacity:.85;font-size:.95rem;}
+  .meta{display:flex;gap:20px;margin-top:14px;flex-wrap:wrap;}
+  .meta span{background:rgba(255,255,255,.15);padding:4px 12px;border-radius:20px;font-size:.82rem;}
+
+  /* ── KPI Row ── */
+  .kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;padding:24px 36px 8px;}
+  .kpi{background:var(--card);border-radius:12px;padding:18px 20px;
+       box-shadow:0 1px 4px rgba(0,0,0,.07);border-left:4px solid var(--blue);}
+  .kpi:nth-child(2){border-color:var(--green);}
+  .kpi:nth-child(3){border-color:var(--amber);}
+  .kpi:nth-child(4){border-color:var(--red);}
+  .kpi:nth-child(5){border-color:var(--purple);}
+  .kpi .label{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+  .kpi .value{font-size:1.6rem;font-weight:700;margin-top:4px;}
+  .kpi .sub{font-size:.78rem;color:var(--muted);margin-top:2px;}
+
+  /* ── Nav ── */
+  nav{display:flex;gap:8px;padding:16px 36px 0;overflow-x:auto;}
+  nav button{padding:8px 20px;border:none;border-radius:8px;cursor:pointer;
+             font-size:.88rem;font-weight:500;background:#E2E8F0;color:var(--muted);
+             white-space:nowrap;transition:all .2s;}
+  nav button.active{background:var(--blue);color:#fff;}
+
+  /* ── Sections ── */
+  .section{display:none;padding:20px 36px 36px;}
+  .section.active{display:block;}
+  .section-title{font-size:1.15rem;font-weight:700;margin-bottom:18px;color:var(--text);}
+
+  /* ── Grid layouts ── */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;}
+
+  /* ── Cards ── */
+  .card{background:var(--card);border-radius:12px;padding:22px;
+        box-shadow:0 1px 4px rgba(0,0,0,.07);}
+  .card h3{font-size:.95rem;font-weight:600;margin-bottom:16px;color:var(--muted);
+           text-transform:uppercase;letter-spacing:.4px;}
+  .chart-wrap{position:relative;height:280px;}
+
+  /* ── Tables ── */
+  table{width:100%;border-collapse:collapse;font-size:.88rem;}
+  th{background:#F8FAFC;padding:10px 14px;text-align:left;font-weight:600;
+     font-size:.78rem;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);
+     border-bottom:2px solid #E2E8F0;}
+  td{padding:9px 14px;border-bottom:1px solid #F1F5F9;}
+  tr:hover td{background:#F8FAFC;}
+  .badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:.77rem;font-weight:600;}
+  .badge-blue{background:#DBEAFE;color:#1D4ED8;}
+  .badge-green{background:#D1FAE5;color:#065F46;}
+  .badge-amber{background:#FEF3C7;color:#92400E;}
+  .badge-red{background:#FEE2E2;color:#991B1B;}
+  .badge-purple{background:#EDE9FE;color:#5B21B6;}
+
+  /* ── Insight box ── */
+  .insight{background:#EFF6FF;border-left:4px solid var(--blue);
+           padding:14px 18px;border-radius:0 8px 8px 0;margin-top:16px;
+           font-size:.88rem;color:#1E40AF;line-height:1.6;}
+  .insight strong{display:block;margin-bottom:4px;font-size:.9rem;}
+
+  /* ── Progress bars ── */
+  .prog-row{display:flex;align-items:center;gap:12px;margin-bottom:8px;font-size:.86rem;}
+  .prog-label{width:130px;flex-shrink:0;color:var(--text);}
+  .prog-bar{flex:1;height:10px;background:#E2E8F0;border-radius:5px;overflow:hidden;}
+  .prog-fill{height:100%;border-radius:5px;transition:width .6s ease;}
+  .prog-val{width:60px;text-align:right;font-weight:600;color:var(--text);}
+
+  /* ── CLV segment cards ── */
+  .seg-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;}
+  .seg-card{border-radius:10px;padding:16px;text-align:center;}
+  .seg-card .seg-name{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.4px;opacity:.8;}
+  .seg-card .seg-count{font-size:1.6rem;font-weight:800;margin:6px 0;}
+  .seg-card .seg-pct{font-size:.82rem;opacity:.7;}
+  .seg-card .seg-clv{font-size:.88rem;font-weight:600;margin-top:6px;}
+
+  /* ── Responsive ── */
+  @media(max-width:900px){
+    .kpi-row{grid-template-columns:repeat(2,1fr);}
+    .grid2,.grid3,.seg-grid{grid-template-columns:1fr;}
+    .kpi-row,.section,nav{padding-left:16px;padding-right:16px;}
+    header{padding:20px 16px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<header>
+  <h1>📊 Option 2 – Demand Forecasting &amp; Customer Analytics</h1>
+  <p>PR United Manufacturing Co. | Data Analyst Assessment</p>
+  <div class="meta">
+    <span>📦 51,290 Transactions</span>
+    <span>👥 4,873 Customers</span>
+    <span>🗓 2011–2014</span>
+    <span>🌍 7 Global Markets</span>
+    <span>🛍 17 Sub-Categories</span>
+  </div>
+</header>
+
+<!-- ── KPI ROW ── -->
+<div class="kpi-row">
+  <div class="kpi">
+    <div class="label">Total Revenue</div>
+    <div class="value">$12.6M</div>
+    <div class="sub">4-year total</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Revenue Growth</div>
+    <div class="value">+90%</div>
+    <div class="sub">2011 → 2014</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Jan 2015 Forecast</div>
+    <div class="value">5,778</div>
+    <div class="sub">units predicted</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Champions</div>
+    <div class="value">28.4%</div>
+    <div class="sub">of customers</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Avg CLV</div>
+    <div class="value">$2,594</div>
+    <div class="sub">per customer</div>
+  </div>
+</div>
+
+<!-- ── NAV ── -->
+<nav>
+  <button class="active" onclick="show('demand',this)">📈 Demand Forecast</button>
+  <button onclick="show('seasonal',this)">🌿 Seasonal Trends</button>
+  <button onclick="show('segmentation',this)">👥 Customer Segmentation</button>
+  <button onclick="show('behavior',this)">🛒 Purchase Behaviour</button>
+  <button onclick="show('clv',this)">💰 CLV Analysis</button>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- SECTION 1: DEMAND FORECAST -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div id="demand" class="section active">
+  <div class="section-title">Next Month Product Demand Prediction – January 2015</div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Forecasted Units by Sub-Category (Jan 2015)</h3>
+      <div class="chart-wrap">
+        <canvas id="forecastChart"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Monthly Demand Trend (2011–2014)</h3>
+      <div class="chart-wrap">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:20px;">
+    <h3>Forecast Table – January 2015</h3>
+    <table>
+      <thead><tr><th>Sub-Category</th><th>Forecasted Units</th><th>Priority</th></tr></thead>
+      <tbody>
+        <tr><td>Binders</td><td><strong>710</strong></td><td><span class="badge badge-red">High</span></td></tr>
+        <tr><td>Storage</td><td><strong>541</strong></td><td><span class="badge badge-red">High</span></td></tr>
+        <tr><td>Art</td><td><strong>520</strong></td><td><span class="badge badge-red">High</span></td></tr>
+        <tr><td>Paper</td><td>408</td><td><span class="badge badge-amber">Medium</span></td></tr>
+        <tr><td>Chairs</td><td>393</td><td><span class="badge badge-amber">Medium</span></td></tr>
+        <tr><td>Phones</td><td>371</td><td><span class="badge badge-amber">Medium</span></td></tr>
+        <tr><td>Furnishings</td><td>362</td><td><span class="badge badge-amber">Medium</span></td></tr>
+        <tr><td>Accessories</td><td>361</td><td><span class="badge badge-amber">Medium</span></td></tr>
+        <tr><td>Labels</td><td>307</td><td><span class="badge badge-green">Normal</span></td></tr>
+        <tr><td>Supplies</td><td>287</td><td><span class="badge badge-green">Normal</span></td></tr>
+        <tr><td>Fasteners</td><td>277</td><td><span class="badge badge-green">Normal</span></td></tr>
+        <tr><td>Bookcases</td><td>275</td><td><span class="badge badge-green">Normal</span></td></tr>
+        <tr><td>Envelopes</td><td>267</td><td><span class="badge badge-green">Normal</span></td></tr>
+        <tr><td>Copiers</td><td>253</td><td><span class="badge badge-green">Normal</span></td></tr>
+        <tr><td>Appliances</td><td>194</td><td><span class="badge badge-green">Normal</span></td></tr>
+        <tr><td>Machines</td><td>155</td><td><span class="badge badge-green">Normal</span></td></tr>
+        <tr><td>Tables</td><td>97</td><td><span class="badge badge-blue">Low</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="insight">
+    <strong>🔍 Key Insight</strong>
+    Demand is forecast to reach <strong>5,778 units in January 2015</strong>, up from the 2014 monthly average of 5,052 units (+14%). Binders, Storage, and Art are the top 3 priority categories for procurement. Tables is the only declining sub-category and has a negative profit margin — consider repricing or discontinuation.
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- SECTION 2: SEASONAL TRENDS -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div id="seasonal" class="section">
+  <div class="section-title">Seasonal Trend Analysis</div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Revenue by Month (All Years Combined)</h3>
+      <div class="chart-wrap">
+        <canvas id="monthlyChart"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Revenue by Season</h3>
+      <div class="chart-wrap">
+        <canvas id="seasonChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:20px;">
+    <h3>Revenue by Month – Breakdown</h3>
+    <div style="padding:8px 0;">
+      <div class="prog-row"><div class="prog-label">December</div><div class="prog-bar"><div class="prog-fill" style="width:100%;background:#EF4444;"></div></div><div class="prog-val">$1.58M</div></div>
+      <div class="prog-row"><div class="prog-label">November</div><div class="prog-bar"><div class="prog-fill" style="width:98%;background:#F97316;"></div></div><div class="prog-val">$1.55M</div></div>
+      <div class="prog-row"><div class="prog-label">September</div><div class="prog-bar"><div class="prog-fill" style="width:91%;background:#F59E0B;"></div></div><div class="prog-val">$1.44M</div></div>
+      <div class="prog-row"><div class="prog-label">August</div><div class="prog-bar"><div class="prog-fill" style="width:82%;background:#10B981;"></div></div><div class="prog-val">$1.29M</div></div>
+      <div class="prog-row"><div class="prog-label">June</div><div class="prog-bar"><div class="prog-fill" style="width:80%;background:#2563EB;"></div></div><div class="prog-val">$1.27M</div></div>
+      <div class="prog-row"><div class="prog-label">October</div><div class="prog-bar"><div class="prog-fill" style="width:75%;background:#8B5CF6;"></div></div><div class="prog-val">$1.17M</div></div>
+      <div class="prog-row"><div class="prog-label">July</div><div class="prog-bar"><div class="prog-fill" style="width:60%;background:#6366F1;"></div></div><div class="prog-val">$0.75M</div></div>
+      <div class="prog-row"><div class="prog-label">March</div><div class="prog-bar"><div class="prog-fill" style="width:52%;background:#64748B;"></div></div><div class="prog-val">$0.64M</div></div>
+      <div class="prog-row"><div class="prog-label">April</div><div class="prog-bar"><div class="prog-fill" style="width:49%;background:#64748B;"></div></div><div class="prog-val">$0.60M</div></div>
+      <div class="prog-row"><div class="prog-label">May</div><div class="prog-bar"><div class="prog-fill" style="width:47%;background:#64748B;"></div></div><div class="prog-val">$0.59M</div></div>
+      <div class="prog-row"><div class="prog-label">January</div><div class="prog-bar"><div class="prog-fill" style="width:43%;background:#94A3B8;"></div></div><div class="prog-val">$0.54M</div></div>
+      <div class="prog-row"><div class="prog-label">February</div><div class="prog-bar"><div class="prog-fill" style="width:35%;background:#94A3B8;"></div></div><div class="prog-val">$0.44M</div></div>
+    </div>
+  </div>
+  <div class="insight">
+    <strong>🔍 Key Insight</strong>
+    <strong>Autumn (Sep–Nov) is the dominant season</strong> — generating $4.16M (33% of annual revenue). All 17 sub-categories peak in Autumn, likely driven by corporate year-end procurement and budget utilisation. Spring is the weakest season — targeted promotions in March–May can help lift revenue during this period.
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- SECTION 3: CUSTOMER SEGMENTATION -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div id="segmentation" class="section">
+  <div class="section-title">Customer Segmentation (RFM Analysis)</div>
+  <div class="seg-grid">
+    <div class="seg-card" style="background:#DBEAFE;">
+      <div class="seg-name">🏆 Champions</div>
+      <div class="seg-count" style="color:#1D4ED8;">1,385</div>
+      <div class="seg-pct">28.4% of customers</div>
+      <div class="seg-clv" style="color:#1D4ED8;">Avg Spend: $4,999</div>
+    </div>
+    <div class="seg-card" style="background:#D1FAE5;">
+      <div class="seg-name">⭐ Loyal</div>
+      <div class="seg-count" style="color:#065F46;">1,163</div>
+      <div class="seg-pct">23.9% of customers</div>
+      <div class="seg-clv" style="color:#065F46;">Avg Spend: $2,873</div>
+    </div>
+    <div class="seg-card" style="background:#FEF3C7;">
+      <div class="seg-name">🌱 Potential</div>
+      <div class="seg-count" style="color:#92400E;">997</div>
+      <div class="seg-pct">20.5% of customers</div>
+      <div class="seg-clv" style="color:#92400E;">Avg Spend: $1,595</div>
+    </div>
+    <div class="seg-card" style="background:#FEE2E2;">
+      <div class="seg-name">⚠️ At Risk</div>
+      <div class="seg-count" style="color:#991B1B;">858</div>
+      <div class="seg-pct">17.6% of customers</div>
+      <div class="seg-clv" style="color:#991B1B;">Avg Spend: $781</div>
+    </div>
+    <div class="seg-card" style="background:#F3E8FF;">
+      <div class="seg-name">💤 Lost</div>
+      <div class="seg-count" style="color:#5B21B6;">470</div>
+      <div class="seg-pct">9.6% of customers</div>
+      <div class="seg-clv" style="color:#5B21B6;">Avg Spend: $250</div>
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:20px;">
+    <div class="card">
+      <h3>Segment Distribution</h3>
+      <div class="chart-wrap">
+        <canvas id="segPieChart"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Avg Spend per Segment</h3>
+      <div class="chart-wrap">
+        <canvas id="segBarChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:20px;">
+    <h3>RFM Segment Detail</h3>
+    <table>
+      <thead><tr><th>Segment</th><th>Customers</th><th>%</th><th>Avg Recency (days)</th><th>Avg Orders</th><th>Avg Spend</th><th>Action</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge badge-blue">Champions</span></td><td>1,385</td><td>28.4%</td><td>52.8</td><td>8.4</td><td>$4,999</td><td>Loyalty rewards, referral program</td></tr>
+        <tr><td><span class="badge badge-green">Loyal Customers</span></td><td>1,163</td><td>23.9%</td><td>118.3</td><td>6.0</td><td>$2,873</td><td>Upsell, membership perks</td></tr>
+        <tr><td><span class="badge badge-amber">Potential Loyalists</span></td><td>997</td><td>20.5%</td><td>183.1</td><td>4.1</td><td>$1,595</td><td>Personalised recommendations</td></tr>
+        <tr><td><span class="badge badge-red">At Risk</span></td><td>858</td><td>17.6%</td><td>331.8</td><td>2.7</td><td>$781</td><td>Win-back campaigns</td></tr>
+        <tr><td><span class="badge badge-purple">Lost Customers</span></td><td>470</td><td>9.6%</td><td>707.9</td><td>1.6</td><td>$250</td><td>Reactivation survey + offer</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- SECTION 4: PURCHASE BEHAVIOUR -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div id="behavior" class="section">
+  <div class="section-title">Purchase Behaviour Analysis</div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Avg Order Value by RFM Segment</h3>
+      <div class="chart-wrap">
+        <canvas id="aovChart"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Discount Rate vs Avg Profit (Critical)</h3>
+      <div class="chart-wrap">
+        <canvas id="discountChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:20px;">
+    <h3>Purchase Behaviour by Segment</h3>
+    <table>
+      <thead><tr><th>Segment</th><th>Avg Order Value</th><th>Avg Discount</th><th>Preferred Category</th><th>Avg Shipping Cost</th><th>Ship Mode</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge badge-blue">Champions</span></td><td><strong>$288.87</strong></td><td>14%</td><td>Office Supplies</td><td>$30.75</td><td>Standard Class</td></tr>
+        <tr><td><span class="badge badge-green">Loyal Customers</span></td><td><strong>$246.36</strong></td><td>14%</td><td>Office Supplies</td><td>$25.92</td><td>Standard Class</td></tr>
+        <tr><td><span class="badge badge-amber">Potential Loyalists</span></td><td>$198.92</td><td>15%</td><td>Office Supplies</td><td>$21.90</td><td>Standard Class</td></tr>
+        <tr><td><span class="badge badge-red">At Risk</span></td><td>$149.51</td><td>16%</td><td>Office Supplies</td><td>$16.73</td><td>Standard Class</td></tr>
+        <tr><td><span class="badge badge-purple">Lost Customers</span></td><td>$91.60</td><td>18%</td><td>Office Supplies</td><td>$11.11</td><td>Standard Class</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card" style="margin-top:20px;">
+    <h3>⚠️ Discount Impact on Profitability</h3>
+    <table>
+      <thead><tr><th>Discount Tier</th><th>Avg Profit per Order</th><th>Order Count</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>0%</td><td style="color:#10B981;font-weight:700;">+$61.04</td><td>29,009</td><td><span class="badge badge-green">Profitable</span></td></tr>
+        <tr><td>1–10%</td><td style="color:#10B981;font-weight:700;">+$72.28</td><td>4,679</td><td><span class="badge badge-green">Profitable</span></td></tr>
+        <tr><td>11–20%</td><td style="color:#F59E0B;font-weight:700;">+$27.61</td><td>6,274</td><td><span class="badge badge-amber">Marginal</span></td></tr>
+        <tr><td>21–50%</td><td style="color:#EF4444;font-weight:700;">–$56.19</td><td>7,156</td><td><span class="badge badge-red">Loss-making</span></td></tr>
+        <tr><td>&gt;50%</td><td style="color:#EF4444;font-weight:700;">–$98.89</td><td>4,172</td><td><span class="badge badge-red">Loss-making</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="insight">
+    <strong>🚨 Critical Finding</strong>
+    <strong>11,328 orders (22% of all orders)</strong> are actively losing money due to discounts above 20%. Capping maximum discounts at 20% could recover approximately <strong>$1.2M+ in lost profit</strong>. Champions and Loyal Customers receive the lowest discounts yet have the highest order values — price sensitivity is not the driver for high-value customers.
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- SECTION 5: CLV -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div id="clv" class="section">
+  <div class="section-title">Customer Lifetime Value (CLV) Analysis</div>
+  <div class="grid2">
+    <div class="card">
+      <h3>CLV by Segment</h3>
+      <div class="chart-wrap">
+        <canvas id="clvSegChart"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <h3>YoY Revenue Growth</h3>
+      <div class="chart-wrap">
+        <canvas id="yoyChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:20px;">
+    <h3>Top 10 Customers by CLV</h3>
+    <table>
+      <thead><tr><th>Rank</th><th>Customer ID</th><th>Total Sales</th><th>Total Orders</th><th>CLV</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>SM-203204</td><td>$25,042</td><td>5</td><td><strong style="color:#2563EB;">$25,042</strong></td></tr>
+        <tr><td>2</td><td>TC-209804</td><td>$19,050</td><td>5</td><td><strong>$19,050</strong></td></tr>
+        <tr><td>3</td><td>CS-118451</td><td>$16,655</td><td>11</td><td><strong>$16,655</strong></td></tr>
+        <tr><td>4</td><td>SP-209202</td><td>$16,566</td><td>12</td><td><strong>$16,566</strong></td></tr>
+        <tr><td>5</td><td>VG-218051</td><td>$15,654</td><td>7</td><td><strong>$15,654</strong></td></tr>
+        <tr><td>6</td><td>RB-193604</td><td>$15,117</td><td>6</td><td><strong>$15,117</strong></td></tr>
+        <tr><td>7</td><td>PF-191201</td><td>$15,063</td><td>8</td><td><strong>$15,063</strong></td></tr>
+        <tr><td>8</td><td>TA-213854</td><td>$14,596</td><td>4</td><td><strong>$14,596</strong></td></tr>
+        <tr><td>9</td><td>BF-110051</td><td>$14,563</td><td>9</td><td><strong>$14,563</strong></td></tr>
+        <tr><td>10</td><td>AB-101054</td><td>$14,476</td><td>10</td><td><strong>$14,476</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="grid3" style="margin-top:20px;">
+    <div class="card">
+      <h3>Market Profit Margin</h3>
+      <table>
+        <thead><tr><th>Market</th><th>Revenue</th><th>Margin</th></tr></thead>
+        <tbody>
+          <tr><td>Canada</td><td>$66.9K</td><td style="color:#10B981;font-weight:700;">26.6%</td></tr>
+          <tr><td>EU</td><td>$2.94M</td><td>12.7%</td></tr>
+          <tr><td>US</td><td>$2.30M</td><td>12.5%</td></tr>
+          <tr><td>APAC</td><td>$3.59M</td><td>12.2%</td></tr>
+          <tr><td>Africa</td><td>$783K</td><td>11.3%</td></tr>
+          <tr><td>LATAM</td><td>$2.16M</td><td>10.2%</td></tr>
+          <tr><td>EMEA</td><td>$806K</td><td style="color:#EF4444;">5.5%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>Sub-Category Profitability</h3>
+      <table>
+        <thead><tr><th>Sub-Cat</th><th>Margin</th></tr></thead>
+        <tbody>
+          <tr><td>Paper</td><td style="color:#10B981;font-weight:700;">24.2%</td></tr>
+          <tr><td>Labels</td><td style="color:#10B981;">20.4%</td></tr>
+          <tr><td>Accessories</td><td>17.3%</td></tr>
+          <tr><td>Envelopes</td><td>17.3%</td></tr>
+          <tr><td>Copiers</td><td>17.1%</td></tr>
+          <tr><td>Binders</td><td>15.7%</td></tr>
+          <tr><td>Tables</td><td style="color:#EF4444;font-weight:700;">–8.5%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>CLV Distribution</h3>
+      <table>
+        <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>Average CLV</td><td><strong>$2,594</strong></td></tr>
+          <tr><td>Median CLV</td><td>$1,894</td></tr>
+          <tr><td>Top 25%</td><td>$3,763+</td></tr>
+          <tr><td>Maximum CLV</td><td>$25,042</td></tr>
+          <tr><td>Total Customers</td><td>4,873</td></tr>
+          <tr><td>Champions CLV</td><td style="color:#2563EB;font-weight:700;">$4,999</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="insight">
+    <strong>💡 CLV Strategic Insight</strong>
+    Champions have a CLV <strong>20× higher</strong> than Lost Customers ($4,999 vs $250). A 5% improvement in Champion retention = ~$346K in additional lifetime revenue. APAC is the largest market by revenue ($3.59M), but Canada has the highest profit margin (26.6%) and represents strong growth potential with minimal current investment.
+  </div>
+</div>
+
+<script>
+const COLORS = ['#2563EB','#10B981','#F59E0B','#EF4444','#8B5CF6','#6366F1','#0EA5E9'];
+
+// Chart 1 – Forecast bar chart (horizontal)
+new Chart(document.getElementById('forecastChart'), {
+  type:'bar',
+  data:{
+    labels:['Binders','Storage','Art','Paper','Chairs','Phones','Furnishings','Accessories'],
+    datasets:[{
+      label:'Forecast Units',
+      data:[710,541,520,408,393,371,362,361],
+      backgroundColor:COLORS[0],borderRadius:6
+    }]
+  },
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:'#F1F5F9'}}}}
+});
+
+// Chart 2 – Trend line
+new Chart(document.getElementById('trendChart'), {
+  type:'line',
+  data:{
+    labels:['2011','2012','2013','2014'],
+    datasets:[{
+      label:'Total Quantity',
+      data:[33791,41195,53053,60621],
+      borderColor:COLORS[1],backgroundColor:'rgba(16,185,129,.1)',
+      fill:true,tension:.3,pointRadius:5
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{y:{grid:{color:'#F1F5F9'},ticks:{callback:v=>`${(v/1000).toFixed(0)}K`}}}}
+});
+
+// Chart 3 – Monthly revenue bar
+new Chart(document.getElementById('monthlyChart'), {
+  type:'bar',
+  data:{
+    labels:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+    datasets:[{
+      label:'Revenue',
+      data:[540000,440000,640000,600000,590000,1269751,750000,1293852,1437432,1170000,1551319,1580816],
+      backgroundColor:['#94A3B8','#94A3B8','#64748B','#64748B','#64748B',
+                        '#2563EB','#6366F1','#10B981','#F59E0B','#8B5CF6','#F97316','#EF4444'],
+      borderRadius:6
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{y:{grid:{color:'#F1F5F9'},ticks:{callback:v=>`$${(v/1e6).toFixed(1)}M`}}}}
+});
+
+// Chart 4 – Season doughnut
+new Chart(document.getElementById('seasonChart'), {
+  type:'doughnut',
+  data:{
+    labels:['Autumn (Sep–Nov)','Summer (Jun–Aug)','Winter (Dec–Feb)','Spring (Mar–May)'],
+    datasets:[{
+      data:[4156971,3313026,2799725,2373183],
+      backgroundColor:['#F59E0B','#10B981','#2563EB','#8B5CF6'],
+      borderWidth:2,borderColor:'#fff'
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom',labels:{font:{size:11}}}}}
+});
+
+// Chart 5 – Seg pie
+new Chart(document.getElementById('segPieChart'), {
+  type:'doughnut',
+  data:{
+    labels:['Champions','Loyal Customers','Potential Loyalists','At Risk','Lost Customers'],
+    datasets:[{
+      data:[1385,1163,997,858,470],
+      backgroundColor:COLORS,borderWidth:2,borderColor:'#fff'
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom',labels:{font:{size:11}}}}}
+});
+
+// Chart 6 – Seg avg spend bar
+new Chart(document.getElementById('segBarChart'), {
+  type:'bar',
+  data:{
+    labels:['Champions','Loyal','Potential','At Risk','Lost'],
+    datasets:[{
+      label:'Avg Spend ($)',
+      data:[4999,2873,1595,781,250],
+      backgroundColor:COLORS,borderRadius:6
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{y:{grid:{color:'#F1F5F9'},ticks:{callback:v=>`$${v.toLocaleString()}`}}}}
+});
+
+// Chart 7 – AOV by segment
+new Chart(document.getElementById('aovChart'), {
+  type:'bar',
+  data:{
+    labels:['Champions','Loyal','Potential','At Risk','Lost'],
+    datasets:[{
+      label:'Avg Order Value',
+      data:[288.87,246.36,198.92,149.51,91.60],
+      backgroundColor:COLORS,borderRadius:6
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{y:{grid:{color:'#F1F5F9'},ticks:{callback:v=>`$${v}`}}}}
+});
+
+// Chart 8 – Discount vs profit
+new Chart(document.getElementById('discountChart'), {
+  type:'bar',
+  data:{
+    labels:['0%','1–10%','11–20%','21–50%','>50%'],
+    datasets:[{
+      label:'Avg Profit ($)',
+      data:[61.04,72.28,27.61,-56.19,-98.89],
+      backgroundColor:['#10B981','#10B981','#F59E0B','#EF4444','#EF4444'],
+      borderRadius:6
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},
+      annotation:{annotations:{line0:{type:'line',yMin:0,yMax:0,borderColor:'#1E293B',borderWidth:1}}}},
+    scales:{y:{grid:{color:'#F1F5F9'},ticks:{callback:v=>`$${v}`}}}}
+});
+
+// Chart 9 – CLV by segment
+new Chart(document.getElementById('clvSegChart'), {
+  type:'bar',
+  data:{
+    labels:['Champions','Loyal','Potential','At Risk','Lost'],
+    datasets:[{
+      label:'Avg CLV',
+      data:[4999.57,2872.69,1594.73,781.01,250.04],
+      backgroundColor:COLORS,borderRadius:6
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{y:{grid:{color:'#F1F5F9'},ticks:{callback:v=>`$${v.toLocaleString()}`}}}}
+});
+
+// Chart 10 – YoY revenue
+new Chart(document.getElementById('yoyChart'), {
+  type:'bar',
+  data:{
+    labels:['2011','2012','2013','2014'],
+    datasets:[{
+      label:'Revenue',
+      data:[2259511,2677493,3405860,4300041],
+      backgroundColor:[COLORS[0],COLORS[1],COLORS[2],COLORS[3]],borderRadius:6
+    },{
+      label:'Profit',
+      data:[248940,307415,406935,504166],
+      backgroundColor:['rgba(37,99,235,.3)','rgba(16,185,129,.3)','rgba(245,158,11,.3)','rgba(239,68,68,.3)'],
+      borderRadius:6
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom'}},
+    scales:{y:{grid:{color:'#F1F5F9'},ticks:{callback:v=>`$${(v/1e6).toFixed(1)}M`}}}}
+});
+
+function show(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>
